@@ -1,41 +1,58 @@
 ---
 name: hancom-hwpx-safe-editing
-description: Plan and verify safe Korean Hancom HWPX creation or editing, especially when a user requires an existing form's tables, images, fonts, layout, and page count to remain intact. Use for HWPX templates, Korean lesson plans, government-style forms, HWPX quality checks, or Hancom openability tests. Do not use to directly create or edit binary .hwp files.
+description: Create, edit, read, and validate Korean Hancom HWPX documents through the bundled self-authored Python tool and locally installed Hancom Office. Use when users ask Codex to make a Korean document, create an HWPX lesson plan, proposal, report, or notice, fill or revise an HWPX form, extract HWPX text, or confirm that an HWPX opens in Hancom. Use only for Windows environments with Hancom Office installed; do not directly create or edit binary .hwp files.
 ---
 
 # Hancom HWPX Safe Editing
 
-Use this skill as a vendor-neutral workflow. This repository contains original guidance and a Windows Hancom open test; it deliberately does not bundle third-party templates or document-processing code.
+Use the bundled `scripts/hwpx_native.py`. It is self-authored, uses only Python's standard library, and calls the locally installed Hancom Office through Windows automation. Do not add third-party templates or copied document-processing code without a verified compatible license.
 
-## Decide the route
+## Prerequisites
 
-- For a new document, create an HWPX with a tool or SDK already available in the working environment. Validate the result before delivery.
-- For a complex reference HWPX, use a preservation-capable HWPX tool already installed in the environment. Patch only intended text or form fields; do not regenerate the document from scratch.
-- For a binary `.hwp`, ask for an HWPX copy unless the user expressly requests a conversion and accepts conversion risk.
+- Windows
+- Hancom Office with the `HWPFrame.HwpObject` automation interface
+- Python 3.10 or later
 
-## Required workflow for a supplied HWPX
+## New HWPX document
 
-1. Make a new output file; never overwrite the reference.
-2. Inspect editable paragraphs and form fields, then map only the target text or cells.
-3. Keep new text within the existing layout and page budget. Shorten prose instead of adding rows, columns, or pages.
-4. Preserve all non-target ZIP entries, images, styles, tables, section settings, mixed-content controls, and XML namespaces.
-5. Remove stale line-layout caches after text replacement so Hancom recalculates layout.
-6. Validate package/XML structure, compare the result with the reference, check semantic requirements and stale-source terms, and open the final file in Hancom.
+1. Write the body in a UTF-8 text file for multi-paragraph content.
+2. Run:
 
-## Delivery gates
+```powershell
+python scripts/hwpx_native.py create --output result.hwpx --title "제목" --body-file body.txt
+python scripts/hwpx_native.py open-test --input result.hwpx
+```
 
-- Reject any new table, cell-density, truncation, package-structure, or page-drift warning.
-- Accept a layout warning only when the reference has the same warning and the affected layout is unchanged.
-- Use `scripts/hancom_open_test.ps1` on Windows before calling a complex HWPX safe.
-- Verify source and copied delivery file hashes match.
+Use this route whenever the user says “한글로 만들어” or “HWPX로 만들어” and provides no reference form. Deliver the `.hwpx` result, not a binary `.hwp`.
+
+## Existing HWPX form
+
+1. Never overwrite the source. Choose a new output path.
+2. Create a UTF-8 JSON object whose keys are exact source phrases and whose values are replacement phrases.
+3. Run:
+
+```powershell
+python scripts/hwpx_native.py replace --input source.hwpx --output result.hwpx --replacements replacements.json
+python scripts/hwpx_native.py validate --input result.hwpx
+python scripts/hwpx_native.py open-test --input result.hwpx
+```
+
+The replacement is performed by Hancom Office, so the application saves the new HWPX natively. Use exact, unique source phrases. Review a complex table or layout visually after replacement; do not make large structural changes through global text replacement.
+
+## Read and verify
+
+```powershell
+python scripts/hwpx_native.py extract --input document.hwpx
+python scripts/hwpx_native.py validate --input document.hwpx
+python scripts/hwpx_native.py open-test --input document.hwpx
+```
+
+Do not call a document safe until `validate` and `open-test` pass. Use `scripts/hancom_open_test.ps1` only when a direct PowerShell check is more convenient.
 
 ## Safety rules
 
-- Never apply generic ZIP recompression or rewrite every XML entry with a generic XML writer.
-- Never delete `hp:fwSpace`, `hp:lineBreak`, or other mixed-content children inside `hp:t`.
-- Never change `hp:tbl`, `hp:tr`, `hp:tc`, cell spans, widths, margins, `charPrIDRef`, `paraPrIDRef`, or `borderFillIDRef` without explicit user approval.
-- Do not copy third-party templates, scripts, or assets into a deliverable or public repository without a verified compatible license.
-
-## Attribution
-
-Read `references/attribution.md` before publishing or adding an external dependency.
+- Preserve the input file and write every edit to a new `.hwpx` path.
+- Stop if Hancom Office or its automation object is unavailable.
+- Do not claim binary `.hwp` output; use HWPX as the default interchange format.
+- Do not publish user documents, third-party templates, or unverified third-party code.
+- Read `references/attribution.md` before adding a new dependency or asset to this repository.
