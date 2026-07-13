@@ -1,0 +1,4 @@
+interface:
+  display_name: "한글 HWPX 안전 편집"
+  short_description: "한글 HWPX 양식을 안전하게 복제하고 실제 열기까지 검수합니다"
+  default_prompt: "Use $hancom-hwpx-safe-editing to safely edit this HWPX template without breaking its layout."
