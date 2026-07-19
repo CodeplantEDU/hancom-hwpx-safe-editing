@@ -2,7 +2,16 @@
 
 Windows에서 한글(HWPX) 문서를 직접 만들고, 수정하고, 실제 한글 프로그램에서 열리는지 확인하는 Codex 스킬입니다.
 
-이 저장소에는 자체 작성한 Python 실행 도구가 들어 있습니다. 별도 HWPX 템플릿이나 외부 편집 코드를 포함하지 않습니다.
+이 저장소에는 서로 다른 환경을 위한 두 개의 HWPX 스킬과 자체 작성한 Python 실행 도구가 들어 있습니다. 별도 HWPX 템플릿이나 외부 편집 코드를 포함하지 않습니다.
+
+## 포함된 스킬
+
+| 스킬 | 환경 | 용도 |
+|---|---|---|
+| `hancom-hwpx-safe-editing` | Windows + 한컴오피스 | 한컴 자동화를 이용한 생성·치환·실제 열기 검사 |
+| [`hwpx-xml-safe-editing`](skills/hwpx-xml-safe-editing/SKILL.md) | Python 3.10+, 한컴 불필요 | HWPX 구조 검사·텍스트 추출·보수적인 XML 텍스트 치환 |
+
+XML 스킬은 기존 외부 `hwpxskill` 코드를 복사하지 않고 표준 라이브러리로 독립 구현했습니다. 저작권과 출처 범위는 [`NOTICE.md`](NOTICE.md)와 [`references/attribution.md`](references/attribution.md)를 확인하세요.
 
 ## 지원 기능
 
@@ -29,6 +38,15 @@ Copy-Item -LiteralPath .\hancom-hwpx-safe-editing -Destination "$HOME\.codex\ski
 ```
 
 Codex에서 새 작업을 시작하면 `$hancom-hwpx-safe-editing`을 사용할 수 있습니다.
+
+XML 전용 스킬을 설치하려면 하위 폴더만 별도로 복사합니다.
+
+```powershell
+Copy-Item -LiteralPath .\hancom-hwpx-safe-editing\skills\hwpx-xml-safe-editing `
+  -Destination "$HOME\.codex\skills\hwpx-xml-safe-editing" -Recurse
+```
+
+설치 후 `$hwpx-xml-safe-editing`으로 호출할 수 있습니다.
 
 ### 도구 설치 확인
 
@@ -141,6 +159,8 @@ python .\scripts\hwpx_native.py open-test --input .\문서.hwpx
 ## 라이선스
 
 이 저장소의 자체 작성 파일은 [MIT License](LICENSE)로 배포합니다.
+
+자체 구현 파일과 제3자 참고 범위는 [저작권 및 출처 고지](NOTICE.md)에 구분해 기록합니다.
 
 ## 출처
 

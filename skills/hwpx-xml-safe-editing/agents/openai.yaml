@@ -1,0 +1,4 @@
+interface:
+  display_name: "HWPX XML Safe Editing"
+  short_description: "한컴 없이 HWPX 구조를 분석하고 안전하게 치환"
+  default_prompt: "Use $hwpx-xml-safe-editing to inspect and safely replace text in an HWPX document."
