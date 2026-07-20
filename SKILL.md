@@ -1,6 +1,6 @@
 ---
 name: hancom-hwpx-safe-editing
-description: Create, edit, read, and validate Korean Hancom HWPX documents through the bundled self-authored Python tool and locally installed Hancom Office. Use when users ask Codex to make a Korean document, create an HWPX lesson plan, proposal, report, or notice, fill or revise an HWPX form, extract HWPX text, or confirm that an HWPX opens in Hancom. Use only for Windows environments with Hancom Office installed; do not directly create or edit binary .hwp files.
+description: Create, import, edit, read, and validate Korean Hancom HWPX documents through the bundled self-authored Python tool and locally installed Hancom Office. Use when users ask Codex to make a Korean document, convert a Word document or template into an editable HWPX form, create an HWPX lesson plan, proposal, report, or notice, fill or revise an HWPX form, extract HWPX text, or confirm that an HWPX opens in Hancom. Use only for Windows environments with Hancom Office installed; do not directly create or edit binary .hwp files.
 ---
 
 # Hancom HWPX Safe Editing
@@ -24,6 +24,20 @@ python scripts/hwpx_native.py open-test --input result.hwpx
 ```
 
 Use this route whenever the user says “한글로 만들어” or “HWPX로 만들어” and provides no reference form. Deliver the `.hwpx` result, not a binary `.hwp`.
+
+## Word document or template to HWPX form
+
+Use this route when the user supplies a Word document or template and wants the same form to be usable in Hancom. The tool opens the source read-only in Microsoft Word, passes a temporary RTF interchange copy to Hancom, and saves a separate native HWPX copy; it never overwrites the source.
+
+Supported inputs are DOCX, DOCM, DOTX, and DOTM. For macro-enabled inputs, macros are not carried into HWPX: review the resulting form and replace any macro-driven behavior with an explicit HWPX-compatible workflow.
+
+~~~powershell
+python scripts/hwpx_native.py import-word --input source-form.docx --output source-form.hwpx
+python scripts/hwpx_native.py validate --input source-form.hwpx
+python scripts/hwpx_native.py open-test --input source-form.hwpx
+~~~
+
+After importing, visually compare page count, headers/footers, tables, images, text boxes, checkboxes, and fields against the Word source. Keep the original Word file as the reference and use the replace command on the imported HWPX only for exact-text form filling. If a layout-heavy source changes during import, recreate only the affected element in HWPX and verify the completed file in Hancom.
 
 ## Existing HWPX form
 

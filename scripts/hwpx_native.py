@@ -75,6 +75,15 @@ def ensure_new_output(path: Path, overwrite: bool) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 
+def ensure_word_input(path: Path) -> Path:
+    path = path.expanduser().resolve()
+    supported = {".docx", ".docm", ".dotx", ".dotm"}
+    if not path.is_file():
+        die(f"Input not found: {path}")
+    if path.suffix.lower() not in supported:
+        die("Word input must use .docx, .docm, .dotx, or .dotm.")
+    return path
+
 
 CREATE_PS = dedent(
     r"""
@@ -147,6 +156,43 @@ OPEN_TEST_PS = dedent(
 )
 
 
+IMPORT_WORD_PS = dedent(
+    r"""
+    param([string]$SourcePath, [string]$Output)
+    $ErrorActionPreference = 'Stop'
+    $word = $null
+    $doc = $null
+    $hwp = $null
+    $rtfPath = Join-Path ([IO.Path]::GetTempPath()) ("hancom_word_import_" + [guid]::NewGuid().ToString() + ".rtf")
+    try {
+        # Word normalizes DOCX/DOCM/DOTX/DOTM to an interchange format that
+        # Hancom's COM importer can open consistently on this machine.
+        $word = New-Object -ComObject Word.Application
+        $word.Visible = $false
+        $word.DisplayAlerts = 0
+        $doc = $word.Documents.Open($SourcePath, $false, $true)
+        $doc.SaveAs2($rtfPath, 6)
+        $doc.Close($false)
+        $doc = $null
+        $word.Quit()
+        $word = $null
+
+        $hwp = New-Object -ComObject HWPFrame.HwpObject
+        $null = $hwp.RegisterModule('FilePathCheckDLL', 'FilePathCheckerModule')
+        if (-not $hwp.Open($rtfPath, 'RTF', 'forceopen:true')) { throw 'Open Word interchange file failed.' }
+        if (-not $hwp.SaveAs($Output, 'HWPX', '')) { throw 'SaveAs HWPX failed.' }
+        Write-Output 'HWPX_WORD_IMPORT_OK'
+    }
+    finally {
+        if ($null -ne $doc) { $doc.Close($false) }
+        if ($null -ne $word) { $word.Quit() }
+        if ($null -ne $hwp) { $hwp.Quit() }
+        if (Test-Path -LiteralPath $rtfPath) { Remove-Item -LiteralPath $rtfPath -Force }
+    }
+    """
+)
+
+
 def create(args: argparse.Namespace) -> None:
     output = ensure_new_output(Path(args.output), args.overwrite)
     body = read_text(args.body, Path(args.body_file) if args.body_file else None)
@@ -170,6 +216,13 @@ def replace(args: argparse.Namespace) -> None:
         map_file = Path(temp_dir) / "replacements.json"
         map_file.write_text(json.dumps(mapping, ensure_ascii=False), encoding="utf-8")
         run_hancom(REPLACE_PS, str(source), str(output), str(map_file))
+    validate_path(output)
+
+
+def import_word(args: argparse.Namespace) -> None:
+    source = ensure_word_input(Path(args.input))
+    output = ensure_new_output(Path(args.output), args.overwrite)
+    run_hancom(IMPORT_WORD_PS, str(source), str(output))
     validate_path(output)
 
 
@@ -237,6 +290,15 @@ def build_parser() -> argparse.ArgumentParser:
     replace_parser.add_argument("--replacements", required=True, help="UTF-8 JSON object: {\"old\": \"new\"}.")
     replace_parser.add_argument("--overwrite", action="store_true")
     replace_parser.set_defaults(func=replace)
+
+    import_parser = commands.add_parser(
+        "import-word",
+        help="Import a Word document or template through Hancom and save a new HWPX copy.",
+    )
+    import_parser.add_argument("--input", required=True, help=".docx, .docm, .dotx, or .dotm input.")
+    import_parser.add_argument("--output", required=True)
+    import_parser.add_argument("--overwrite", action="store_true")
+    import_parser.set_defaults(func=import_word)
 
     extract_parser = commands.add_parser("extract", help="Extract paragraph text from an HWPX.")
     extract_parser.add_argument("--input", required=True)
